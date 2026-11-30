@@ -49,6 +49,9 @@
 <script>
 const $=id=>document.getElementById(id);
 let ref=null;try{ref=localStorage.getItem('wr_ref')}catch(e){}
+const REG_END=Date.UTC(2026,11,1,0,0,0);
+function isClosed(){return Date.now()>=REG_END}
+function closedUI(){if(!$('done').hidden)return;$('formCard').hidden=true;$('closed').hidden=false}
 /* Bible verses (KJV) */
 const V=[["Love suffereth long, and is kind; love envieth not; love vaunteth not itself, is not puffed up.","1 Corinthians 13:4"],
 ["Many waters cannot quench love, neither can the floods drown it.","Song of Solomon 8:7"],
@@ -80,10 +83,11 @@ $('f').onsubmit=async e=>{e.preventDefault();const err=$('err');err.textContent=
  if(!$('ack').checked)return err.textContent='Please confirm you have read the payment instruction.';
  const btn=$('go');btn.disabled=true;btn.textContent='Submitting…';
  try{const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();
-  if(!r.ok)err.textContent=d.error||'Something went wrong.';else{ref=d.ref;try{localStorage.setItem('wr_ref',ref)}catch(x){}await refresh();window.scrollTo({top:0,behavior:'smooth'})}
+  if(r.status===403)closedUI();if(!r.ok)err.textContent=r.status===403?'':(d.error||'Something went wrong.');else{ref=d.ref;try{localStorage.setItem('wr_ref',ref)}catch(x){}await refresh();window.scrollTo({top:0,behavior:'smooth'})}
  }catch(x){err.textContent='Network error. Please try again.'}
  btn.disabled=false;btn.textContent='Submit registration'};
 refresh();setInterval(()=>{if(!document.hidden)refresh()},5000);
+if(isClosed())closedUI();setInterval(()=>{if(isClosed())closedUI()},1000);
 /* Deborah */
 const KB=[
 [/hello|hi\b|hey|good (morning|afternoon|evening)/,"Hello! I’m Deborah 😊 Ask me anything about The Waiting Room: date, venue, cost, dress code, payment or registration."],
@@ -92,18 +96,18 @@ const KB=[
 [/where|venue|location|place|address|kasoa|hidden/,"📍 The venue is Hidden View (Kasoa Krispol City)."],
 [/cost|price|fee|rate|how much|ghs|150/,"🏷️ The registration fee is GHS 150."],
 [/pay|momo|money|confirm|slot/,"Send the GHS 150 registration fee to your local leadership by 15th December 2026. Your slot is confirmed only once payment is received, and your status on the main page updates when your leader confirms it."],
-[/deadline|close|last day|late/,"⌛ Registration closes on 30th November 2026, and payment must be made by 15th December 2026."],
+[/deadline|close|last day|late/,()=>isClosed()?"Registration has closed. Payment for registered participants is due by 15th December 2026.":"⌛ Registration closes at 12:00 am on 1st December 2026 (end of 30th November), and payment must be made by 15th December 2026."],
 [/dress|wear|outfit|attire|cloth/,"👗 Dress code: Smart Casual / Elegant Lounge."],
 [/who|age|eligible|allowed|married|single|audience|young|external|other church/,"The programme is for Young Adults only (age ranges 20–25, 26–35 and 36+), hosted by The Church of Pentecost, Anyaa District Youth Ministry. Members of other assemblies can register as “External”."],
 [/diet|allerg|food|eat|meal|vegetarian|halal/,"🍽️ A meal is served. Please put any dietary restrictions or allergies in the “Dietary restrictions” box on the form."],
-[/regist|sign|join|form|ref|code|status/,"Fill in the form on this page. You’ll get a reference code (WR-XXXXXX), and your payment status shows on the main page when you return from the same device."],
+[/regist|sign|join|form|ref|code|status/,()=>isClosed()?"Registration has closed. If you already registered, your status shows on the main page.":"Fill in the form on this page. You’ll get a reference code (WR-XXXXXX), and your payment status shows on the main page when you return from the same device."],
 [/what|about|programme|program|theme|waiting room|hangout|activit/,"The Waiting Room is a Singles Hangout: an inspiring time of fellowship, connection and relaxation for young adults."],
 [/contact|call|phone|help|leader|reach/,"Please contact your local assembly leadership or the Youth Ministry for anything I can’t answer."],
 [/thank/,"You’re welcome! See you on 28th December 🌿"]];
 const CH=["When is it?","Where is it?","How much?","Dress code?","How do I pay?"];
 function add(t,c){const m=document.createElement('div');m.className='m '+c;m.textContent=t;$('msgs').appendChild(m);$('msgs').scrollTop=1e9}
 function ask(q){add(q,'u');const l=q.toLowerCase();const k=KB.find(x=>x[0].test(l));
- setTimeout(()=>add(k?k[1]:"I’m not sure about that one. I can help with the date, time, venue, cost, payment, dress code and registration. For anything else, please contact your local leadership.",'b'),350)}
+ setTimeout(()=>add(k?(typeof k[1]==='function'?k[1]():k[1]):"I’m not sure about that one. I can help with the date, time, venue, cost, payment, dress code and registration. For anything else, please contact your local leadership.",'b'),350)}
 $('chips').innerHTML=CH.map(c=>'<button type="button">'+c+'</button>').join('');
 $('chips').onclick=e=>{if(e.target.tagName==='BUTTON')ask(e.target.textContent)};
 $('cf').onsubmit=e=>{e.preventDefault();const v=$('ci').value.trim();if(!v)return;$('ci').value='';ask(v)};

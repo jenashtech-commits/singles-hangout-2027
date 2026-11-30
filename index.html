@@ -38,12 +38,14 @@ async function refresh(){
   if(d.me){$('cta').hidden=true;$('mine').hidden=false;
    $('hi').textContent='Thank you, '+d.me.name.split(' ')[0]+'!';$('ref').textContent=ref;
    $('st').textContent=d.me.paid?'✅ Payment confirmed – slot secured':'Awaiting payment';$('st').className='badge'+(d.me.paid?' p':'')}
-  else if(d.closed){$('cta2').hidden=true;$('regBtn').textContent='Registration closed';$('regBtn').removeAttribute('href')}
+  else if(d.closed)closedUI()
  }catch(e){}}
-const REG_END=Date.UTC(2026,10,30,23,59,59),EV_START=Date.UTC(2026,11,28,8,0,0),EV_END=Date.UTC(2026,11,28,20,0,0);
+const REG_END=Date.UTC(2026,11,1,0,0,0),EV_START=Date.UTC(2026,11,28,8,0,0),EV_END=Date.UTC(2026,11,28,20,0,0);
 function box(ms){const s=Math.floor(ms/1e3),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;
  return '<div class="cd-row">'+[[d,'Days'],[h,'Hours'],[m,'Mins'],[x,'Secs']].map(a=>'<div class="cd-box"><b>'+String(a[0]).padStart(2,'0')+'</b><small>'+a[1]+'</small></div>').join('')+'</div>'}
-function tick(){const n=Date.now();
+function closedUI(){if(!$('mine').hidden)return;const b=$('regBtn');b.textContent='Registration closed';b.removeAttribute('href');b.style.opacity='.6';b.style.pointerEvents='none';
+ $('cta').innerHTML='<h2 style="margin:0 0 8px">Registration has closed</h2><p class="hint">Thank you for your interest. Please contact your local leadership.</p>'}
+function tick(){const n=Date.now();if(n>=REG_END)closedUI();
  $('cdReg').innerHTML=n<REG_END?box(REG_END-n):'<div class="cd-done">Registration has closed</div>';
  $('cdEv').innerHTML=n<EV_START?box(EV_START-n):n<EV_END?'<div class="cd-done">Happening now! 🎊</div>':'<div class="cd-done">Thank you for joining us!</div>'}
 tick();setInterval(tick,1000);
