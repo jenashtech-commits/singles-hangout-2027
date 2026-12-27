@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { redis, all, clean, isAdmin, last9, normChurch, normAge, KEY } = require('./_lib');
+const { redis, all, clean, isAdmin, last9, normChurch, normAge, KEY, QUESTIONS_KEY } = require('./_lib');
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
@@ -8,6 +8,8 @@ module.exports = async (req, res) => {
   try {
     if (action === 'login') return res.status(200).json({ ok: true });
     if (action === 'list') return res.status(200).json({ regs: (await all()).sort((a, b) => b.t - a.t) });
+    if (action === 'questions') { const raw = (await redis('HGETALL', QUESTIONS_KEY)) || []; const questions = []; for (let i = 0; i < raw.length; i += 2) questions.push(JSON.parse(raw[i + 1])); return res.status(200).json({ questions: questions.sort((a, b) => b.t - a.t) }); }
+    if (action === 'deleteQuestion') { await redis('HDEL', QUESTIONS_KEY, String(id)); return res.status(200).json({ ok: true }); }
     if (action === 'delete') { await redis('HDEL', KEY, String(id)); return res.status(200).json({ ok: true }); }
     if (action === 'import') {
       const rows = Array.isArray(req.body.rows) ? req.body.rows.slice(0, 500) : [];
