@@ -8,8 +8,35 @@ module.exports = async (req, res) => {
   try {
     if (action === 'login') return res.status(200).json({ ok: true });
     if (action === 'list') return res.status(200).json({ regs: (await all()).sort((a, b) => b.t - a.t) });
-    if (action === 'questions') { const raw = (await redis('HGETALL', QUESTIONS_KEY)) || []; const questions = []; for (let i = 0; i < raw.length; i += 2) questions.push(JSON.parse(raw[i + 1])); return res.status(200).json({ questions: questions.sort((a, b) => b.t - a.t) }); }
-    if (action === 'deleteQuestion') { await redis('HDEL', QUESTIONS_KEY, String(id)); return res.status(200).json({ ok: true }); }
+    if (action === 'questions') {
+      const indexKey = 'wr:question-index', now = Math.floor(Date.now() / 1000);
+      const legacy = (await redis('HGETALL', QUESTIONS_KEY)) || [];
+      for (let i = 0; i < legacy.length; i += 2) {
+        const record = JSON.parse(legacy[i + 1]);
+        const remaining = Math.floor((record.t + 30 * 24 * 60 * 60 * 1000 - Date.now()) / 1000);
+        if (remaining > 0) {
+          await redis('SET', 'wr:question:' + record.id, JSON.stringify(record), 'EX', remaining);
+          await redis('ZADD', indexKey, Math.floor(record.t / 1000) + 30 * 24 * 60 * 60, record.id);
+        }
+        await redis('HDEL', QUESTIONS_KEY, legacy[i]);
+      }
+      const expired = (await redis('ZRANGEBYSCORE', indexKey, '-inf', now)) || [];
+      for (const qid of expired) await redis('ZREM', indexKey, qid);
+      const ids = (await redis('ZRANGEBYSCORE', indexKey, '(' + now, '+inf')) || [];
+      const questions = [];
+      for (const qid of ids) {
+        const value = await redis('GET', 'wr:question:' + qid);
+        if (value) questions.push(JSON.parse(value));
+        else await redis('ZREM', indexKey, qid);
+      }
+      return res.status(200).json({ questions: questions.sort((a, b) => b.t - a.t) });
+    }
+    if (action === 'deleteQuestion') {
+      await redis('DEL', 'wr:question:' + String(id));
+      await redis('ZREM', 'wr:question-index', String(id));
+      await redis('HDEL', QUESTIONS_KEY, String(id));
+      return res.status(200).json({ ok: true });
+    }
     if (action === 'delete') { await redis('HDEL', KEY, String(id)); return res.status(200).json({ ok: true }); }
     if (action === 'import') {
       const rows = Array.isArray(req.body.rows) ? req.body.rows.slice(0, 500) : [];
