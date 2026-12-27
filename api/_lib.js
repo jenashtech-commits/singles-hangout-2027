@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const KEY = 'wr:regs';
+const QUESTIONS_KEY = 'wr:questions';
 const ASSEMBLIES = ['Central', 'Maranatha', 'Nsumfa', 'Berea', 'Bethel', 'NIC', 'External'];
 const AGES = ['Young Adult (20–25)', 'Young Adult (26–35)', 'Young Adult (36+)'];
 // Registration closes end of 28 Dec 2026 (Ghana = UTC)
@@ -48,4 +49,4 @@ function normAge(s) {
   return AGES.find(a => a === t) || '';
 }
 const last9 = p => String(p).replace(/\D/g, '').slice(-9);
-module.exports = { normChurch, normAge, redis, all, clean, isAdmin, last9, KEY, ASSEMBLIES, AGES, DEADLINE };
+module.exports = { normChurch, normAge, redis, all, clean, isAdmin, last9, KEY, QUESTIONS_KEY, ASSEMBLIES, AGES, DEADLINE };
