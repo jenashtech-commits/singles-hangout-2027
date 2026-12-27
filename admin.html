@@ -21,7 +21,7 @@
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let pw=null,regs=[],questions=[],editId=null;try{pw=sessionStorage.getItem('wr_pw')}catch(e){}
+let pw=null,regs=[],questions=[],editId=null;const revealedNames=new Set();try{pw=sessionStorage.getItem('wr_pw')}catch(e){}
 async function api(action,extra={}){const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pw||''},body:JSON.stringify({action,...extra})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'Error'),{status:r.status});return d}
 function show(ok){$('login').hidden=ok;$('dash').hidden=!ok}
 async function load(){try{const data=await Promise.all([api('list'),api('questions')]);regs=data[0].regs;questions=data[1].questions||[];show(true);draw();drawQuestions()}catch(e){if(e.status===401){show(false);try{sessionStorage.removeItem('wr_pw')}catch(x){}}}}
@@ -33,7 +33,7 @@ function drawQuestions(){
 function draw(){const q=$('q').value.toLowerCase(),fa=$('fa').value,fp=$('fp').value,p=regs.filter(r=>r.paid).length;
  $('aN').textContent=regs.length;$('aP').textContent=p;$('aU').textContent=regs.length-p;$('aM').textContent=p*150;
  $('rows').innerHTML=regs.filter(r=>(!fa||r.church===fa)&&(!fp||(fp==='1')===!!r.paid)&&(r.name+r.phone+r.id).toLowerCase().includes(q)).map(r=>
- '<tr><td>'+esc(r.id)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.phone)+'</td><td>'+esc(r.age)+'</td><td>'+esc(r.church)+'</td><td>'+esc(r.diet||'–')+'</td><td><input type="checkbox" data-paid="'+esc(r.id)+'"'+(r.paid?' checked':'')+'></td><td><button class="btn sm g" data-edit="'+esc(r.id)+'">Edit</button> <button class="btn sm x" data-del="'+esc(r.id)+'">Delete</button></td></tr>').join('')}
+ '<tr><td>'+esc(r.id)+'</td><td><button type="button" class="btn sm name-toggle" data-name-toggle="'+esc(r.id)+'">'+(revealedNames.has(r.id)?'Hide name ▲':'View name ▼')+'</button>'+(revealedNames.has(r.id)?'<div class="revealed-name">'+esc(r.name)+'</div>':'')+'</td><td>'+esc(r.phone)+'</td><td>'+esc(r.age)+'</td><td>'+esc(r.church)+'</td><td>'+esc(r.diet||'–')+'</td><td><input type="checkbox" data-paid="'+esc(r.id)+'"'+(r.paid?' checked':'')+'></td><td><button class="btn sm g" data-edit="'+esc(r.id)+'">Edit</button> <button class="btn sm x" data-del="'+esc(r.id)+'">Delete</button></td></tr>').join('')}
 $('lgo').onclick=async()=>{pw=$('pw').value;$('lerr').textContent='';try{await api('login');try{sessionStorage.setItem('wr_pw',pw)}catch(e){}await load()}catch(e){$('lerr').textContent=e.status===401?'Wrong password.':'Could not sign in.'}};
 $('pw').onkeydown=e=>{if(e.key==='Enter')$('lgo').click()};
 $('out').onclick=()=>{try{sessionStorage.removeItem('wr_pw')}catch(e){}pw=null;show(false)};
@@ -41,6 +41,7 @@ $('out').onclick=()=>{try{sessionStorage.removeItem('wr_pw')}catch(e){}pw=null;s
 $('questions').onclick=async e=>{const id=e.target.dataset.qdel;if(!id)return;if(!confirm('Permanently delete this question?'))return;try{await api('deleteQuestion',{id});await load()}catch(x){alert('Could not delete question.')}};
 $('rows').onchange=async e=>{const id=e.target.dataset.paid;if(!id)return;try{await api('paid',{id,paid:e.target.checked});await load()}catch(x){e.target.checked=!e.target.checked;alert('Could not update.')}};
 $('rows').onclick=async e=>{const t=e.target;
+ if(t.dataset.nameToggle){const id=t.dataset.nameToggle;if(revealedNames.has(id))revealedNames.delete(id);else revealedNames.add(id);draw();return}
  if(t.dataset.edit){const r=regs.find(x=>x.id===t.dataset.edit);editId=r.id;$('en').value=r.name;$('ep').value=r.phone;$('ea').value=r.age;$('ec').value=r.church;$('ed').value=r.diet||'';$('eerr').textContent='';$('dlg').showModal()}
  if(t.dataset.del){const r=regs.find(x=>x.id===t.dataset.del);if(confirm('Delete '+r.name+'? This cannot be undone.')){try{await api('delete',{id:r.id});await load()}catch(x){alert('Could not delete.')}}}};
 $('ecancel').onclick=()=>$('dlg').close();
