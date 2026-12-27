@@ -10,7 +10,7 @@
 <div class="card" style="margin-top:16px"><div class="bar"><input type="text" id="q" placeholder="Search name, phone, ref…"><select id="fa"><option value="">All assemblies</option><option>Central</option><option>Maranatha</option><option>Nsumfa</option><option>Berea</option><option>Bethel</option><option>NIC</option><option>External</option></select>
 <select id="fp"><option value="">All payments</option><option value="1">Paid</option><option value="0">Unpaid</option></select><button class="btn sm g" id="csv">Download CSV</button><button class="btn sm" id="out">Sign out</button></div>
 <div class="tbl"><table><thead><tr><th>Ref</th><th>Name</th><th>Phone</th><th>Age</th><th>Assembly</th><th>Diet</th><th>Paid</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><p class="hint"><span class="dot"></span>Updates automatically every few seconds.</p></div>
-<div class="card" style="margin-top:16px"><b>Import registrants (CSV)</b><p class="hint">Columns: name, phone, age, church (phone, age, diet, paid are optional). Duplicates are skipped.</p>
+<section class="card" style="margin-top:16px"><h2 style="margin-top:0">Anonymous Questions</h2><p class="hint">Questions submitted from the homepage. These are private and visible only after admin sign-in.</p><div id="questions"><p class="hint">Loading questions…</p></div></section><div class="card" style="margin-top:16px"><b>Import registrants (CSV)</b><p class="hint">Columns: name, phone, age, church (phone, age, diet, paid are optional). Duplicates are skipped.</p>
 <input type="file" id="imp" accept=".csv,text/csv"><div class="err" id="ierr" style="color:var(--g2)"></div></div></div></main>
 <dialog id="dlg"><form id="ef" method="dialog"><h2 style="margin-top:0">Edit registrant</h2>
 <label for="en">Full name</label><input type="text" id="en"><label for="ep">Phone</label><input type="tel" id="ep">
@@ -21,10 +21,15 @@
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let pw=null,regs=[],editId=null;try{pw=sessionStorage.getItem('wr_pw')}catch(e){}
+let pw=null,regs=[],questions=[],editId=null;try{pw=sessionStorage.getItem('wr_pw')}catch(e){}
 async function api(action,extra={}){const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pw||''},body:JSON.stringify({action,...extra})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'Error'),{status:r.status});return d}
 function show(ok){$('login').hidden=ok;$('dash').hidden=!ok}
-async function load(){try{regs=(await api('list')).regs;show(true);draw()}catch(e){if(e.status===401){show(false);try{sessionStorage.removeItem('wr_pw')}catch(x){}}}}
+async function load(){try{const data=await Promise.all([api('list'),api('questions')]);regs=data[0].regs;questions=data[1].questions||[];show(true);draw();drawQuestions()}catch(e){if(e.status===401){show(false);try{sessionStorage.removeItem('wr_pw')}catch(x){}}}}
+function drawQuestions(){
+ const target=$('questions');
+ if(!questions.length){target.innerHTML='<p class="hint">No questions have been submitted yet.</p>';return}
+ target.innerHTML=questions.map(item=>'<article style="border-top:1px solid var(--ln);padding:12px 0"><div class="bar" style="justify-content:space-between;align-items:center"><small>'+esc(new Date(item.t).toLocaleString())+'</small><button class="btn sm x" data-qdel="'+esc(item.id)+'">Delete</button></div><p style="white-space:pre-wrap;margin:6px 0">'+esc(item.question)+'</p></article>').join('');
+}
 function draw(){const q=$('q').value.toLowerCase(),fa=$('fa').value,fp=$('fp').value,p=regs.filter(r=>r.paid).length;
  $('aN').textContent=regs.length;$('aP').textContent=p;$('aU').textContent=regs.length-p;$('aM').textContent=p*150;
  $('rows').innerHTML=regs.filter(r=>(!fa||r.church===fa)&&(!fp||(fp==='1')===!!r.paid)&&(r.name+r.phone+r.id).toLowerCase().includes(q)).map(r=>
@@ -33,6 +38,7 @@ $('lgo').onclick=async()=>{pw=$('pw').value;$('lerr').textContent='';try{await a
 $('pw').onkeydown=e=>{if(e.key==='Enter')$('lgo').click()};
 $('out').onclick=()=>{try{sessionStorage.removeItem('wr_pw')}catch(e){}pw=null;show(false)};
 ['q','fa','fp'].forEach(i=>$(i).oninput=draw);
+$('questions').onclick=async e=>{const id=e.target.dataset.qdel;if(!id)return;if(!confirm('Permanently delete this question?'))return;try{await api('deleteQuestion',{id});await load()}catch(x){alert('Could not delete question.')}};
 $('rows').onchange=async e=>{const id=e.target.dataset.paid;if(!id)return;try{await api('paid',{id,paid:e.target.checked});await load()}catch(x){e.target.checked=!e.target.checked;alert('Could not update.')}};
 $('rows').onclick=async e=>{const t=e.target;
  if(t.dataset.edit){const r=regs.find(x=>x.id===t.dataset.edit);editId=r.id;$('en').value=r.name;$('ep').value=r.phone;$('ea').value=r.age;$('ec').value=r.church;$('ed').value=r.diet||'';$('eerr').textContent='';$('dlg').showModal()}
