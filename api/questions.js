@@ -1,5 +1,7 @@
 const crypto = require('crypto');
 const { redis, QUESTIONS_KEY } = require('./_lib');
+const QUESTION_INDEX = 'wr:question-index';
+const RETENTION_SECONDS = 30 * 24 * 60 * 60;
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -22,7 +24,9 @@ module.exports = async (req, res) => {
 
     const id = 'WQ-' + crypto.randomBytes(5).toString('hex').toUpperCase();
     const record = { id, question, t: Date.now() };
-    await redis('HSET', QUESTIONS_KEY, id, JSON.stringify(record));
+    const expiresAt = Math.floor(record.t / 1000) + RETENTION_SECONDS;
+    await redis('SET', 'wr:question:' + id, JSON.stringify(record), 'EX', RETENTION_SECONDS);
+    await redis('ZADD', QUESTION_INDEX, expiresAt, id);
     return res.status(201).json({ ok: true });
   } catch (e) {
     return res.status(500).json({ error: 'We could not save your question. Please try again later.' });
