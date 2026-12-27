@@ -38,23 +38,6 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
     if (action === 'delete') { await redis('HDEL', KEY, String(id)); return res.status(200).json({ ok: true }); }
-    if (action === 'import') {
-      const rows = Array.isArray(req.body.rows) ? req.body.rows.slice(0, 500) : [];
-      const regs = await all(), now = Date.now(), args = [], skipped = [];
-      const phones = new Set(regs.map(r => last9(r.phone)).filter(Boolean));
-      const names = new Set(regs.map(r => r.name.toLowerCase() + '|' + r.church));
-      rows.forEach((x, i) => {
-        const c = clean({ ...x, church: normChurch(x.church), age: normAge(x.age) }, true);
-        if (c.error) { skipped.push((x.name || '(blank)') + ': ' + c.error); return; }
-        const p = last9(c.data.phone), nk = c.data.name.toLowerCase() + '|' + c.data.church;
-        if ((p && phones.has(p)) || names.has(nk)) { skipped.push(c.data.name + ': already registered'); return; }
-        if (p) phones.add(p); names.add(nk);
-        const rid = 'WR-' + crypto.randomBytes(4).toString('hex').toUpperCase().slice(0, 6);
-        args.push(rid, JSON.stringify({ id: rid, ...c.data, paid: !!x.paid, t: now - i, imported: true }));
-      });
-      if (args.length) await redis('HSET', KEY, ...args);
-      return res.status(200).json({ added: args.length / 2, skipped });
-    }
     const raw = await redis('HGET', KEY, String(id));
     if (!raw) return res.status(404).json({ error: 'Not found' });
     const cur = JSON.parse(raw);
