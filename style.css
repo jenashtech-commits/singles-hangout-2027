@@ -34,3 +34,5 @@ dialog{border:0;border-radius:18px;padding:20px;width:min(94vw,440px);background
 .hp{position:absolute;left:-9999px}footer{text-align:center;color:var(--mu);font-size:.85rem;padding:30px 16px}footer a{color:var(--g2)}
 [hidden]{display:none!important}
 
+
+textarea{width:100%;min-height:150px;padding:13px 14px;border:1.5px solid var(--ln);border-radius:12px;font:inherit;line-height:1.55;background:var(--bg);color:var(--tx);resize:vertical}textarea:focus{outline:2px solid var(--g2)}.question-card{margin-top:24px}.question-card h2{margin-bottom:8px}#questionStatus{min-height:1.4em;margin-bottom:0}.question-card .btn:disabled{cursor:wait;opacity:.65}
