@@ -7,30 +7,34 @@
 <h1>You’re invited to <span>The Waiting Room</span></h1><p>An inspiring time of fellowship, connection and relaxation for young adults.</p>
 </section>
 
-<main class="wrap">
-<h2>Event details</h2><div class="grid">
-<div class="d"><small>📅 Date</small><b>Monday, 28th December 2026</b></div><div class="d"><small>⏰ Time</small><b>8:00 am</b></div>
-<div class="d"><small>📍 Venue</small><b>Hidden View (Kasoa Krispol City)</b></div><div class="d"><small>🏷️ Rate</small><b>GHS 150</b></div>
-<div class="d"><small>⌛ Registration deadline</small><b>30th November 2026</b></div><div class="d"><small>💳 Payment deadline</small><b>15th December 2026</b></div><div class="d" style="grid-column:1/-1"><small>👗 Dress code</small><b>Smart Casual / Elegant Lounge</b></div>
-<div class="d wide"><small>Target audience</small><b>Young Adults Only · The Church of Pentecost, Anyaa District Youth Ministry</b></div></div>
-<section class="card question-card" id="ask">
-<h2 style="margin-top:0">Ask Your Questions Anonymously</h2>
-<p class="hint">Is there anything about relationships, expectations, faith, preparation, or the event that you would like clarity on? Ask freely. You do not need to provide your name or contact details. Only the event administrators will see your question.</p>
-<form id="questionForm">
-<label for="question">What would you like to ask?</label>
-<textarea id="question" name="question" maxlength="2000" minlength="10" rows="6" required placeholder="Type your question here…"></textarea>
-<div class="hp" aria-hidden="true"><label for="website">Leave this field empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-<div class="bar" style="align-items:center"><button class="btn" id="sendQuestion" type="submit">Send anonymously</button><span class="hint" id="charCount">0 / 2000</span></div>
-<p class="hint" id="questionStatus" role="status" aria-live="polite"></p>
-</form></section>
+<main class="wrap question-home">
+  <button class="btn ask-open" id="openQuestion" type="button">Ask Your Question</button>
 </main>
+<dialog id="questionDialog" class="question-dialog">
+  <form id="questionForm" class="question-form">
+    <div class="bar" style="justify-content:space-between;align-items:center">
+      <h2 style="margin:0">Ask Your Question Anonymously</h2>
+      <button class="dialog-close" id="closeQuestion" type="button" aria-label="Close">×</button>
+    </div>
+    <p class="hint">Ask anything that is on your mind. You do not need to provide your name or contact details. Only the event administrators will see your question.</p>
+    <label for="question">Your question</label>
+    <textarea id="question" name="question" maxlength="2000" minlength="10" rows="6" required placeholder="Type your question here…"></textarea>
+    <div class="hp" aria-hidden="true"><label for="website">Leave this field empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+    <div class="bar" style="align-items:center"><button class="btn" id="sendQuestion" type="submit">Send anonymously</button><span class="hint" id="charCount">0 / 2000</span></div>
+    <p class="hint" id="questionStatus" role="status" aria-live="polite"></p>
+  </form>
+</dialog>
 <footer>The Church of Pentecost · Anyaa District Youth Ministry<br><a href="admin.html">Admin</a></footer>
 <script>
+const dialog=document.getElementById('questionDialog');
 const form=document.getElementById('questionForm');
 const field=document.getElementById('question');
 const statusEl=document.getElementById('questionStatus');
 const count=document.getElementById('charCount');
 const button=document.getElementById('sendQuestion');
+document.getElementById('openQuestion').addEventListener('click',()=>{dialog.showModal();field.focus()});
+document.getElementById('closeQuestion').addEventListener('click',()=>dialog.close());
+dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 field.addEventListener('input',()=>count.textContent=field.value.length+' / 2000');
 form.addEventListener('submit',async e=>{
  e.preventDefault();statusEl.textContent='';
