@@ -1,53 +1,49 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Singles Hangout – The Waiting Room</title>
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#14420e">
 <meta property="og:title" content="Singles Hangout – The Waiting Room"><meta property="og:image" content="/flyer.jpg">
-<link rel="stylesheet" href="style.css?v=3"><style>
-.cd{max-width:560px;margin:18px auto 0;padding:0 16px;display:block}
-.cd-card{background:linear-gradient(145deg,#5a3722,#2a1a10);border-radius:22px;padding:20px 14px;box-shadow:0 10px 28px #0003;border:1px solid #ffffff1f;color:#fff;text-align:center}
-.cd-t{margin:0 0 12px;font-size:.95rem;font-weight:700;color:#f6d21a;letter-spacing:.02em}
-.cd-sep{height:1px;margin:18px auto;width:70%;background:linear-gradient(90deg,transparent,#f6d21a88,transparent)}
-.cd-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:420px;margin:0 auto}
-.cd-box{background:#ffffff14;border:1px solid #ffffff22;border-radius:14px;padding:12px 4px 8px}
-.cd-box b{display:block;font-size:1.9rem;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
-.cd-box small{display:block;margin-top:4px;font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:#f6d21a;opacity:.9}
-.cd-done{font-weight:700;font-size:1.05rem;padding:10px 0}
-@media (max-width:380px){.cd-box b{font-size:1.5rem}.cd-row{gap:6px}}
-</style>
+<link rel="stylesheet" href="style.css?v=4">
 </head><body>
 <section class="hero"><img src="flyer.jpg" alt="Singles Hangout – The Waiting Room flyer">
 <h1>You’re invited to <span>The Waiting Room</span></h1><p>An inspiring time of fellowship, connection and relaxation for young adults.</p>
-<a class="btn" id="regBtn" href="register.html">Register now</a></section>
-<div class="live"><div class="stat"><b id="nReg">–</b><small><span class="dot"></span>Registered</small></div><div class="stat"><b id="nPaid">–</b><small>Slots confirmed</small></div></div>
-<div class="cd"><div class="cd-card"><div class="cd-t">⏳ Registration closes in</div><div id="cdReg"></div><div class="cd-sep"></div><div class="cd-t">🎉 The Waiting Room starts in</div><div id="cdEv"></div></div></div>
+</section>
+<div id="cdReg"></div><div class="cd-sep"></div><div class="cd-t">🎉 The Waiting Room starts in</div><div id="cdEv"></div></div></div>
 <main class="wrap">
 <h2>Event details</h2><div class="grid">
 <div class="d"><small>📅 Date</small><b>Monday, 28th December 2026</b></div><div class="d"><small>⏰ Time</small><b>8:00 am</b></div>
 <div class="d"><small>📍 Venue</small><b>Hidden View (Kasoa Krispol City)</b></div><div class="d"><small>🏷️ Rate</small><b>GHS 150</b></div>
 <div class="d"><small>⌛ Registration deadline</small><b>30th November 2026</b></div><div class="d"><small>💳 Payment deadline</small><b>15th December 2026</b></div><div class="d" style="grid-column:1/-1"><small>👗 Dress code</small><b>Smart Casual / Elegant Lounge</b></div>
 <div class="d wide"><small>Target audience</small><b>Young Adults Only · The Church of Pentecost, Anyaa District Youth Ministry</b></div></div>
-<div class="card ok" id="mine" hidden><div class="tick">🎉</div><h2 style="margin:0" id="hi"></h2><p>You’re registered. Your reference code:</p><div class="ref" id="ref"></div><span class="badge" id="st">Awaiting payment</span><p class="hint">This status updates live once your leader confirms payment.</p></div>
-<div class="card ok" id="cta" style="margin-top:24px"><h2 style="margin:0 0 8px">Ready to join us?</h2><p class="hint">Register in under a minute, read a few verses on love, and chat with Deborah if you have questions.</p><a class="btn" href="register.html" id="cta2">Register now</a></div>
+<section class="card question-card" id="ask">
+<h2 style="margin-top:0">Ask Your Questions Anonymously</h2>
+<p class="hint">Is there anything about relationships, expectations, faith, preparation, or the event that you would like clarity on? Ask freely. You do not need to provide your name or contact details. Only the event administrators will see your question.</p>
+<form id="questionForm">
+<label for="question">What would you like to ask?</label>
+<textarea id="question" name="question" maxlength="2000" minlength="10" rows="6" required placeholder="Type your question here…"></textarea>
+<div class="hp" aria-hidden="true"><label for="website">Leave this field empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+<div class="bar" style="align-items:center"><button class="btn" id="sendQuestion" type="submit">Send anonymously</button><span class="hint" id="charCount">0 / 2000</span></div>
+<p class="hint" id="questionStatus" role="status" aria-live="polite"></p>
+</form></section>
 </main>
 <footer>The Church of Pentecost · Anyaa District Youth Ministry<br><a href="admin.html">Admin</a></footer>
 <script>
-const $=id=>document.getElementById(id);
-let ref=null;try{ref=localStorage.getItem('wr_ref')}catch(e){}
-async function refresh(){
- try{const d=await (await fetch('/api/public'+(ref?'?ref='+encodeURIComponent(ref):''),{cache:'no-store'})).json();
-  $('nReg').textContent=d.total;$('nPaid').textContent=d.paid;
-  if(d.me){$('cta').hidden=true;$('mine').hidden=false;
-   $('hi').textContent='Thank you, '+d.me.name.split(' ')[0]+'!';$('ref').textContent=ref;
-   $('st').textContent=d.me.paid?'✅ Payment confirmed – slot secured':'Awaiting payment';$('st').className='badge'+(d.me.paid?' p':'')}
-  else if(d.closed)closedUI()
- }catch(e){}}
-const REG_END=Date.UTC(2026,11,1,0,0,0),EV_START=Date.UTC(2026,11,28,8,0,0),EV_END=Date.UTC(2026,11,28,20,0,0);
-function box(ms){const s=Math.floor(ms/1e3),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;
- return '<div class="cd-row">'+[[d,'Days'],[h,'Hours'],[m,'Mins'],[x,'Secs']].map(a=>'<div class="cd-box"><b>'+String(a[0]).padStart(2,'0')+'</b><small>'+a[1]+'</small></div>').join('')+'</div>'}
-function closedUI(){if(!$('mine').hidden)return;const b=$('regBtn');b.textContent='Registration closed';b.removeAttribute('href');b.style.opacity='.6';b.style.pointerEvents='none';
- $('cta').innerHTML='<h2 style="margin:0 0 8px">Registration has closed</h2><p class="hint">Thank you for your interest. Please contact your local leadership.</p>'}
-function tick(){const n=Date.now();if(n>=REG_END)closedUI();
- $('cdReg').innerHTML=n<REG_END?box(REG_END-n):'<div class="cd-done">Registration has closed</div>';
- $('cdEv').innerHTML=n<EV_START?box(EV_START-n):n<EV_END?'<div class="cd-done">Happening now! 🎊</div>':'<div class="cd-done">Thank you for joining us!</div>'}
-tick();setInterval(tick,1000);
-refresh();setInterval(()=>{if(!document.hidden)refresh()},4000);
+const form=document.getElementById('questionForm');
+const field=document.getElementById('question');
+const statusEl=document.getElementById('questionStatus');
+const count=document.getElementById('charCount');
+const button=document.getElementById('sendQuestion');
+field.addEventListener('input',()=>count.textContent=field.value.length+' / 2000');
+form.addEventListener('submit',async e=>{
+ e.preventDefault();statusEl.textContent='';
+ const question=field.value.trim();
+ if(question.length<10){statusEl.textContent='Please enter a question of at least 10 characters.';return}
+ button.disabled=true;button.textContent='Sending…';
+ try{
+  const response=await fetch('/api/questions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,website:document.getElementById('website').value})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Your question could not be sent. Please try again.');
+  form.reset();count.textContent='0 / 2000';
+  statusEl.textContent='Your question has been submitted anonymously. Thank you.';
+ }catch(err){statusEl.textContent=err.message}
+ finally{button.disabled=false;button.textContent='Send anonymously'}
+});
 </script></body></html>
