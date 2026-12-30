@@ -1,55 +1,27 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Singles Hangout – The Waiting Room</title>
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#14420e">
-<link rel="icon" type="image/jpeg" href="/flyer.jpg?v=1">
-<link rel="apple-touch-icon" href="/flyer.jpg?v=1">
+<link rel="icon" type="image/jpeg" href="/flyer.jpg?v=1"><link rel="apple-touch-icon" href="/flyer.jpg?v=1">
 <meta property="og:title" content="Singles Hangout – The Waiting Room"><meta property="og:image" content="/flyer.jpg">
-<link rel="stylesheet" href="style.css?v=4">
-</head><body>
+<link rel="stylesheet" href="style.css?v=4"></head><body>
 <section class="hero"><img src="flyer.jpg" alt="Singles Hangout – The Waiting Room flyer">
-<h1>You’re invited to <span>The Waiting Room</span></h1><p>An inspiring time of fellowship, connection and relaxation for young adults.</p>
-</section>
-
-<main class="wrap question-home">
-  <button class="btn ask-open" id="openQuestion" type="button">Ask Your Question</button>
-</main>
-<dialog id="questionDialog" class="question-dialog">
-  <form id="questionForm" class="question-form">
-    <div class="bar" style="justify-content:space-between;align-items:center">
-      <h2 style="margin:0">Ask Your Question Anonymously</h2>
-      <button class="dialog-close" id="closeQuestion" type="button" aria-label="Close">×</button>
-    </div>
-    <p class="hint">Ask anything that is on your mind. You do not need to provide your name or contact details. Only the event administrators will see your question.</p>
-    <label for="question">Your question</label>
-    <textarea id="question" name="question" maxlength="2000" minlength="10" rows="6" required placeholder="Type your question here…"></textarea>
-    <div class="hp" aria-hidden="true"><label for="website">Leave this field empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-    <div class="bar" style="align-items:center"><button class="btn" id="sendQuestion" type="submit">Send anonymously</button><span class="hint" id="charCount">0 / 2000</span></div>
-    <p class="hint" id="questionStatus" role="status" aria-live="polite"></p>
-  </form>
-</dialog>
+<h1>You’re invited to <span>The Waiting Room</span></h1><p>Thank you for being part of the programme. We would love to hear your feedback.</p></section>
+<main class="wrap question-home"><button class="btn ask-open" id="openFeedback" type="button">Share Feedback</button></main>
+<dialog id="feedbackDialog" class="question-dialog"><form id="feedbackForm" class="question-form">
+<div class="bar" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Share Your Feedback</h2><button class="dialog-close" id="closeFeedback" type="button" aria-label="Close">×</button></div>
+<p class="hint">Tell us about your experience. You may submit your feedback anonymously; no name or contact details are required.</p>
+<label for="feedback">Your feedback</label><textarea id="feedback" name="feedback" maxlength="2000" minlength="10" rows="6" required placeholder="Share your comments or suggestions…"></textarea>
+<div class="hp" aria-hidden="true"><label for="website">Leave this field empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+<div class="bar" style="align-items:center"><button class="btn" id="sendFeedback" type="submit">Submit Feedback</button><span class="hint" id="charCount">0 / 2000</span></div>
+<p class="hint" id="feedbackStatus" role="status" aria-live="polite"></p></form></dialog>
 <footer>The Church of Pentecost · Anyaa District Youth Ministry<br><a href="admin.html">Admin</a></footer>
 <script>
-const dialog=document.getElementById('questionDialog');
-const form=document.getElementById('questionForm');
-const field=document.getElementById('question');
-const statusEl=document.getElementById('questionStatus');
-const count=document.getElementById('charCount');
-const button=document.getElementById('sendQuestion');
-document.getElementById('openQuestion').addEventListener('click',()=>{dialog.showModal();field.focus()});
-document.getElementById('closeQuestion').addEventListener('click',()=>dialog.close());
+const dialog=document.getElementById('feedbackDialog'),form=document.getElementById('feedbackForm'),field=document.getElementById('feedback'),statusEl=document.getElementById('feedbackStatus'),count=document.getElementById('charCount'),button=document.getElementById('sendFeedback');
+document.getElementById('openFeedback').addEventListener('click',()=>{dialog.showModal();field.focus()});
+document.getElementById('closeFeedback').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 field.addEventListener('input',()=>count.textContent=field.value.length+' / 2000');
-form.addEventListener('submit',async e=>{
- e.preventDefault();statusEl.textContent='';
- const question=field.value.trim();
- if(question.length<10){statusEl.textContent='Please enter a question of at least 10 characters.';return}
- button.disabled=true;button.textContent='Sending…';
- try{
-  const response=await fetch('/api/questions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,website:document.getElementById('website').value})});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||'Your question could not be sent. Please try again.');
-  form.reset();count.textContent='0 / 2000';
-  statusEl.textContent='Your question has been submitted anonymously. Thank you.';
- }catch(err){statusEl.textContent=err.message}
- finally{button.disabled=false;button.textContent='Send anonymously'}
-});
+form.addEventListener('submit',async e=>{e.preventDefault();statusEl.textContent='';const feedback=field.value.trim();if(feedback.length<10){statusEl.textContent='Please enter at least 10 characters.';return}
+button.disabled=true;button.textContent='Submitting…';
+try{const response=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({feedback,website:document.getElementById('website').value})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Your feedback could not be submitted. Please try again.');form.reset();count.textContent='0 / 2000';statusEl.textContent='Thank you. Your feedback has been submitted.'}
+catch(err){statusEl.textContent=err.message}finally{button.disabled=false;button.textContent='Submit Feedback'}});
 </script></body></html>
