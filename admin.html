@@ -1,55 +1,22 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Admin – Singles Hangout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<link rel="icon" type="image/jpeg" href="/flyer.jpg?v=1">
-<link rel="apple-touch-icon" href="/flyer.jpg?v=1">
-<link rel="stylesheet" href="style.css"><style>.admin-section>summary,.admin-section details>summary{cursor:pointer;padding:8px 2px;font-size:1.05rem}.admin-section-content{padding-top:14px}</style></head><body>
+<link rel="icon" type="image/jpeg" href="/flyer.jpg?v=1"><link rel="apple-touch-icon" href="/flyer.jpg?v=1"><link rel="stylesheet" href="style.css"></head><body>
 <section class="hero" style="padding:18px"><h1 style="margin:0">The Waiting Room · <span>Admin</span></h1></section>
 <main class="wrap wide-wrap" style="padding-top:16px">
-<div class="card" id="login" style="max-width:380px;margin:20px auto"><label for="pw" style="margin-top:0">Admin password</label><input type="password" id="pw" autocomplete="current-password">
-<div class="err" id="lerr"></div><button class="btn" id="lgo" style="width:100%">Sign in</button></div>
-<div id="dash" hidden>
-<details class="card admin-section" style="margin-top:16px"><summary><strong>Registration</strong></summary><div class="admin-section-content"><div class="grid" style="grid-template-columns:repeat(4,1fr)"><div class="stat"><b id="aN">0</b><small>Registered</small></div><div class="stat"><b id="aP">0</b><small>Paid</small></div><div class="stat"><b id="aU">0</b><small>Unpaid</small></div><div class="stat"><b id="aM">0</b><small>GHS collected</small></div></div>
-<div class="card" style="margin-top:16px"><div class="bar"><input type="text" id="q" placeholder="Search name, phone, ref…"><select id="fa"><option value="">All assemblies</option><option>Central</option><option>Maranatha</option><option>Nsumfa</option><option>Berea</option><option>Bethel</option><option>NIC</option><option>External</option></select>
-<select id="fp"><option value="">All payments</option><option value="1">Paid</option><option value="0">Unpaid</option></select><button class="btn sm g" id="csv">Download CSV</button><button class="btn sm" id="out">Sign out</button></div>
-<div class="tbl"><table><thead><tr><th>Ref</th><th>Registration details</th></tr></thead><tbody id="rows"></tbody></table></div><p class="hint"><span class="dot"></span>Updates automatically every few seconds.</p></div>
-</div></details>
-<section class="card admin-section" style="margin-top:16px"><details><summary><strong>Anonymous Questions</strong></summary><div class="admin-section-content"><p class="hint">Questions submitted from the homepage. These are private and visible only after admin sign-in.</p><div id="questions"><p class="hint">Loading questions…</p></div></div></details></section></div></main>
-<dialog id="dlg"><form id="ef" method="dialog"><h2 style="margin-top:0">Edit registrant</h2>
-<label for="en">Full name</label><input type="text" id="en"><label for="ep">Phone</label><input type="tel" id="ep">
-<label for="ea">Age range</label><select id="ea"><option value="">— not provided —</option><option>Young Adult (20–25)</option><option>Young Adult (26–35)</option><option>Young Adult (36+)</option></select>
-<label for="ec">Assembly</label><select id="ec"><option>Central</option><option>Maranatha</option><option>Nsumfa</option><option>Berea</option><option>Bethel</option><option>NIC</option><option>External</option></select>
-<label for="ed">Dietary notes</label><input type="text" id="ed"><div class="err" id="eerr"></div>
-<div class="bar"><button class="btn sm g" id="esave" type="button">Save changes</button><button class="btn sm" type="button" id="ecancel">Cancel</button></div></form></dialog>
+<div class="card" id="login" style="max-width:380px;margin:20px auto"><label for="pw" style="margin-top:0">Admin password</label><input type="password" id="pw" autocomplete="current-password"><div class="err" id="lerr"></div><button class="btn" id="lgo" style="width:100%">Sign in</button></div>
+<div id="dash" hidden><section class="card"><div class="bar" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">Feedback Messages</h2><p class="hint" style="margin:5px 0 0">Messages submitted by visitors.</p></div><button class="btn sm" id="out">Sign out</button></div><div id="feedbacks"><p class="hint">Loading feedback…</p></div><p class="hint"><span class="dot"></span>Updates automatically every few seconds.</p></section></div>
+</main>
 <script>
-const $=id=>document.getElementById(id);
-const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let pw=null,regs=[],questions=[],editId=null;try{pw=sessionStorage.getItem('wr_pw')}catch(e){}
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let pw=null,feedbacks=[];try{pw=sessionStorage.getItem('wr_pw')}catch(e){}
 async function api(action,extra={}){const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pw||''},body:JSON.stringify({action,...extra})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'Error'),{status:r.status});return d}
 function show(ok){$('login').hidden=ok;$('dash').hidden=!ok}
-async function load(){try{const data=await Promise.all([api('list'),api('questions')]);regs=data[0].regs;questions=data[1].questions||[];show(true);draw();drawQuestions()}catch(e){if(e.status===401){show(false);try{sessionStorage.removeItem('wr_pw')}catch(x){}}}}
-function drawQuestions(){
- const target=$('questions');
- if(!questions.length){target.innerHTML='<p class="hint">No questions have been submitted yet.</p>';return}
- target.innerHTML=questions.map(item=>'<article style="border-top:1px solid var(--ln);padding:12px 0"><div class="bar" style="justify-content:space-between;align-items:center"><small>'+esc(new Date(item.t).toLocaleString())+'</small><button class="btn sm x" data-qdel="'+esc(item.id)+'">Delete</button></div><p style="white-space:pre-wrap;margin:6px 0">'+esc(item.question)+'</p></article>').join('');
-}
-function draw(){const q=$('q').value.toLowerCase(),fa=$('fa').value,fp=$('fp').value,p=regs.filter(r=>r.paid).length;
- $('aN').textContent=regs.length;$('aP').textContent=p;$('aU').textContent=regs.length-p;$('aM').textContent=p*150;
- $('rows').innerHTML=regs.filter(r=>(!fa||r.church===fa)&&(!fp||(fp==='1')===!!r.paid)&&(r.name+r.phone+r.id).toLowerCase().includes(q)).map(r=>
- '<tr><td>'+esc(r.id)+'</td><td><details class="registration-details"><summary>View registration details</summary><div style="padding:12px 4px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div><small class="hint">Name</small><div>'+esc(r.name)+'</div></div><div><small class="hint">Phone</small><div>'+esc(r.phone)+'</div></div><div><small class="hint">Age</small><div>'+esc(r.age)+'</div></div><div><small class="hint">Assembly</small><div>'+esc(r.church)+'</div></div><div><small class="hint">Diet</small><div>'+esc(r.diet||'–')+'</div></div><div><small class="hint">Payment</small><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-paid="'+esc(r.id)+'"'+(r.paid?' checked':'')+'> Paid</label></div></div><div class="bar"><button class="btn sm g" data-edit="'+esc(r.id)+'">Edit</button> <button class="btn sm x" data-del="'+esc(r.id)+'">Delete</button></div></details></td></tr>').join('')}
+function draw(){const target=$('feedbacks');if(!feedbacks.length){target.innerHTML='<p class="hint">No feedback messages have been submitted yet.</p>';return}
+target.innerHTML=feedbacks.map(item=>'<article style="border-top:1px solid var(--ln);padding:14px 0"><div class="bar" style="justify-content:space-between;align-items:center"><small>'+esc(new Date(item.t).toLocaleString())+'</small><button class="btn sm x" data-delete-feedback="'+esc(item.id)+'">Delete</button></div><p style="white-space:pre-wrap;margin:8px 0 0">'+esc(item.feedback)+'</p></article>').join('')}
+async function load(){try{const data=await api('feedbacks');feedbacks=data.feedbacks||[];show(true);draw()}catch(e){if(e.status===401){show(false);try{sessionStorage.removeItem('wr_pw')}catch(x){}}else $('feedbacks').innerHTML='<p class="err">Could not load feedback messages.</p>'}}
 $('lgo').onclick=async()=>{pw=$('pw').value;$('lerr').textContent='';try{await api('login');try{sessionStorage.setItem('wr_pw',pw)}catch(e){}await load()}catch(e){$('lerr').textContent=e.status===401?'Wrong password.':'Could not sign in.'}};
 $('pw').onkeydown=e=>{if(e.key==='Enter')$('lgo').click()};
 $('out').onclick=()=>{try{sessionStorage.removeItem('wr_pw')}catch(e){}pw=null;show(false)};
-['q','fa','fp'].forEach(i=>$(i).oninput=draw);
-$('questions').onclick=async e=>{const id=e.target.dataset.qdel;if(!id)return;if(!confirm('Permanently delete this question?'))return;try{await api('deleteQuestion',{id});await load()}catch(x){alert('Could not delete question.')}};
-$('rows').onchange=async e=>{const id=e.target.dataset.paid;if(!id)return;try{await api('paid',{id,paid:e.target.checked});await load()}catch(x){e.target.checked=!e.target.checked;alert('Could not update.')}};
-$('rows').onclick=async e=>{const t=e.target;
- if(t.dataset.edit){const r=regs.find(x=>x.id===t.dataset.edit);editId=r.id;$('en').value=r.name;$('ep').value=r.phone;$('ea').value=r.age;$('ec').value=r.church;$('ed').value=r.diet||'';$('eerr').textContent='';$('dlg').showModal()}
- if(t.dataset.del){const r=regs.find(x=>x.id===t.dataset.del);if(confirm('Delete '+r.name+'? This cannot be undone.')){try{await api('delete',{id:r.id});await load()}catch(x){alert('Could not delete.')}}}};
-$('ecancel').onclick=()=>$('dlg').close();
-$('esave').onclick=async()=>{try{await api('update',{id:editId,fields:{name:$('en').value,phone:$('ep').value,age:$('ea').value,church:$('ec').value,diet:$('ed').value}});$('dlg').close();await load()}catch(e){$('eerr').textContent=e.message}};
-$('csv').onclick=()=>{const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
- const rows=[['Ref','Name','Phone','Age','Assembly','Diet','Paid','Registered']].concat(regs.map(r=>[r.id,r.name,r.phone,r.age,r.church,r.diet,r.paid?'Yes':'No',new Date(r.t).toISOString()]));
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='waiting-room-registrations.csv';a.click()};
-
-if(pw)load();setInterval(()=>{if(pw&&!$('dlg').open&&!document.hidden)load()},5000);
+$('feedbacks').onclick=async e=>{const id=e.target.dataset.deleteFeedback;if(!id)return;if(!confirm('Permanently delete this feedback message?'))return;try{await api('deleteFeedback',{id});await load()}catch(x){alert('Could not delete feedback.')}};
+if(pw)load();setInterval(()=>{if(pw&&!document.hidden)load()},5000);
 </script></body></html>
